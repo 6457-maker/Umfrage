@@ -1,0 +1,209 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Umfrage – Türkische Gerichte</title>
+  <style>
+    body {
+      font-family: Arial, Helvetica, sans-serif;
+      background: #f2f2f2;
+      margin: 0;
+      padding: 0;
+      color: #111;
+    }
+    .container {
+      max-width: 600px;
+      margin: 20px auto;
+      background: #ffffff;
+      padding: 20px;
+      border-radius: 12px;
+      box-shadow: 0 4px 10px rgba(0,0,0,0.1);
+    }
+    h1 { text-align: center; }
+    .step { display: none; }
+    .step.active { display: block; }
+    h2 { font-size: 1.2rem; margin-bottom: 15px; }
+    label {
+      display: block;
+      padding: 10px;
+      margin-bottom: 8px;
+      background: #f7f7f7;
+      border-radius: 6px;
+      cursor: pointer;
+    }
+    input, select {
+      width: 100%;
+      padding: 10px;
+      margin-bottom: 10px;
+      font-size: 1rem;
+      border-radius: 6px;
+      border: 1px solid #ccc;
+    }
+    input[type="checkbox"], input[type="radio"] { width: auto; margin-right: 10px; }
+    button {
+      width: 100%;
+      padding: 12px;
+      margin-top: 15px;
+      background: #111;
+      color: #fff;
+      border: none;
+      border-radius: 8px;
+      font-size: 1rem;
+    }
+    button:hover { background: #333; }
+    .info { text-align: center; color: #555; margin-bottom: 20px; }
+    .admin { background:#eee; padding:10px; border-radius:6px; font-size:0.9rem; }
+  </style>
+</head>
+<body>
+<div class="container">
+  <h1>Umfrage: Türkische Gerichte</h1>
+  <p class="info">Schulumfrage – anonym</p>
+
+  <!-- Schritt 0 -->
+  <div class="step active" id="step-0">
+    <h2>Persönliche Angaben (freiwillig)</h2>
+
+    <label>Klasse
+      <select id="klasse">
+        <option>Will ich nicht beantworten</option>
+        <option>5</option><option>6</option><option>7</option><option>8</option>
+        <option>9</option><option>10</option><option>11</option><option>12</option>
+      </select>
+    </label>
+
+    <label>Aus welchem Land kommst du?
+      <select id="land">
+        <option>Will ich nicht beantworten</option>
+        <option>Deutschland</option>
+        <option>Türkei</option>
+        <option>Österreich</option>
+        <option>Schweiz</option>
+        <option>Anderes</option>
+      </select>
+    </label>
+
+    <label>Alter
+      <select id="alter">
+        <option>Will ich nicht beantworten</option>
+        <option>10–12</option><option>13–15</option><option>16–18</option><option>18+</option>
+      </select>
+    </label>
+
+    <label>Geschlecht
+      <select id="geschlecht">
+        <option>Will ich nicht beantworten</option>
+        <option>Männlich</option>
+        <option>Weiblich</option>
+        <option>Divers</option>
+      </select>
+    </label>
+
+    <button onclick="next('step-0','step-1')">Weiter</button>
+  </div>
+
+  <!-- Schritt 1 -->
+  <div class="step" id="step-1">
+    <h2>Welche türkischen Gerichte kennst du?</h2>
+    <label><input type="checkbox" value="Çiğ Köfte"> Çiğ Köfte</label>
+    <label><input type="checkbox" value="Sarma"> Sarma</label>
+    <label><input type="checkbox" value="Mantı"> Mantı</label>
+    <label><input type="checkbox" value="Su Börek"> Su Börek</label>
+    <label><input type="checkbox" value="Çay"> Çay</label>
+    <label><input type="checkbox" value="Baklava"> Baklava</label>
+    <label><input type="checkbox" value="Lahmacun"> Lahmacun</label>
+    <label><input type="checkbox" value="Adana Kebab"> Adana Kebab</label>
+    <label><input type="checkbox" value="Ayran"> Ayran</label>
+    <label><input type="checkbox" value="Mercimek-Suppe"> Mercimek-Suppe</label>
+    <button onclick="goToEaten()">Weiter</button>
+  </div>
+
+  <div class="step" id="step-2">
+    <h2>Welche dieser Gerichte hast du schon gegessen?</h2>
+    <div id="eaten-options"></div>
+    <button onclick="startPriceSteps()">Weiter</button>
+  </div>
+
+  <div class="step" id="price-step">
+    <h2 id="price-question"></h2>
+    <input type="number" placeholder="Maximaler Preis in €" />
+    <button onclick="nextPriceStep()">Weiter</button>
+  </div>
+
+  <div class="step" id="school-step">
+    <h2>Würdest du türkisches Essen in der Schule kaufen?</h2>
+    <label><input type="radio" name="school" value="Ja"> Ja</label>
+    <label><input type="radio" name="school" value="Vielleicht"> Vielleicht</label>
+    <label><input type="radio" name="school" value="Nein"> Nein</label>
+    <button onclick="finish()">Fertig</button>
+  </div>
+
+  <!-- Ende für Teilnehmer -->
+  <div class="step" id="end">
+    <h2>Danke für deine Teilnahme!</h2>
+    <p>Du kannst die Seite jetzt schließen.</p>
+  </div>
+
+  <!-- Admin Ansicht (nur für dich) -->
+  <div class="step" id="admin">
+    <h2>Gesammelte Antworten (nur auf diesem Handy)</h2>
+    <div class="admin" id="adminData"></div>
+  </div>
+</div>
+
+<script>
+  const knownDishes = [];
+  let currentIndex = 0;
+  let currentAnswers = {};
+
+  function goToEaten() {
+    document.querySelectorAll('#step-1 input:checked').forEach(cb => knownDishes.push(cb.value));
+    if (!knownDishes.length) return alert('Bitte wähle mindestens ein Gericht aus.');
+    next('step-1','step-2');
+    const c = document.getElementById('eaten-options');
+    c.innerHTML='';
+    knownDishes.forEach(d => c.innerHTML += `<label><input type="checkbox"> ${d}</label>`);
+  }
+
+  function startPriceSteps() {
+    next('step-2','price-step');
+    currentAnswers.preise = {};
+    showPriceQuestion();
+  }
+
+  function showPriceQuestion() {
+    document.getElementById('price-question').innerText = `Wie viel würdest du maximal für ${knownDishes[currentIndex]} bezahlen?`;
+  }
+
+  function nextPriceStep() {
+    const price = document.querySelector('#price-step input').value;
+    currentAnswers.preise[knownDishes[currentIndex]] = price;
+    document.querySelector('#price-step input').value='';
+    currentIndex++;
+    if (currentIndex < knownDishes.length) showPriceQuestion();
+    else next('price-step','school-step');
+  }
+
+  function finish() {
+    const school = document.querySelector('input[name=school]:checked');
+    currentAnswers.schule = school ? school.value : 'Keine Angabe';
+
+    const all = JSON.parse(localStorage.getItem('umfrage')) || [];
+    all.push(currentAnswers);
+    localStorage.setItem('umfrage', JSON.stringify(all));
+
+    next('school-step','end');
+  }
+
+  function next(a,b){ document.getElementById(a).classList.remove('active'); document.getElementById(b).classList.add('active'); }
+
+  // ADMIN: nur wenn du ?admin anhängst
+  if (window.location.search.includes('admin')) {
+    document.querySelectorAll('.step').forEach(s=>s.classList.remove('active'));
+    document.getElementById('admin').classList.add('active');
+    document.getElementById('adminData').innerText = localStorage.getItem('umfrage') || 'Noch keine Antworten';
+  }
+</script>
+</body>
+</html>
